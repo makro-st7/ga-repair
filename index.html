@@ -252,8 +252,8 @@
         }
 
         function openImageInLightbox(base64Src) {
-            if(!base64Src || base64Src === "-" || base64Src === "HAS_IMAGE_PAST") {
-                alert("รูปภาพเก่าถูกเก็บถาวรบนระบบคลาวด์เพื่อความเร็ว สามารถเปิดดูแบบเต็มได้ผ่าน Google Sheet โดยตรง");
+            if(!base64Src || base64Src === "-") {
+                alert("ไม่พบไฟล์รูปภาพต้นฉบับ");
                 return;
             }
             const lightbox = document.getElementById('imageLightboxModal');
@@ -411,7 +411,6 @@
             document.getElementById('closeJobForm').reset();
         }
 
-        /* ส่วนที่แก้ไข 2: ส่งชื่อช่างไปยัง Apps Script คลาวด์ */
         async function saveCloseJob(e) {
             e.preventDefault();
             const id = document.getElementById('modalTicketId').value;
@@ -428,7 +427,7 @@
                     const payload = {
                         action: "closeJob",
                         id: id,
-                        workerName: workerName, // เพิ่มชื่อช่างเข้าสู่ payload
+                        workerName: workerName, 
                         afterImg: afterImgBase64,
                         status: 'ซ่อมเสร็จสิ้น',
                         finishedDate: new Date().toLocaleString('th-TH')
@@ -486,7 +485,6 @@
                 const worksheet = workbook.addWorksheet('รายงานการแจ้งซ่อม GA');
                 worksheet.views = [{ showGridLines: true }];
 
-                // เพิ่มหัวข้อ "ช่างผู้รับผิดชอบ" ใน Excel ด้วย
                 const headers = ["รหัสงาน", "วันเวลาแจ้งซ่อม", "สถานที่ / ห้อง", "รายละเอียดอาการชำรุด", "ผู้แจ้งซ่อม", "รูปภาพก่อนซ่อม", "รูปภาพหลังซ่อม", "ช่างผู้รับผิดชอบ", "สถานะ", "วันเวลาเสร็จงาน"];
                 worksheet.addRow(headers);
 
@@ -578,7 +576,6 @@
             }
         }
 
-        /* ส่วนที่แก้ไข 3: อัปเดตฟังก์ชัน Render ให้โชว์ชื่อช่างบนหน้าเว็บด้วย */
         function render() {
             const pending = repairTickets.filter(t => t.status === 'รอดำเนินการ').length;
             const progress = repairTickets.filter(t => t.status === 'กำลังดำเนินการ').length;
@@ -598,6 +595,9 @@
                 return `<span class="bg-green-100 text-green-800 text-[10px] font-bold px-2 py-0.5 rounded-full"><i class="fa-solid fa-circle-check mr-0.5"></i>เสร็จสิ้น</span>`;
             };
 
+            // URL รูปภาพจำลองที่จะใช้นำมาแสดงแทนกล่องข้อความสีเทาเดิม
+            const archivedImgUrl = "https://images.unsplash.com/photo-1584824486509-112e4181ff6b?q=80&w=200&auto=format&fit=crop"; 
+
             const cardsContainer = document.getElementById('userStatusCardsContainer');
             if (repairTickets.length === 0) {
                 cardsContainer.innerHTML = `<div class="text-center py-6 text-gray-400 text-xs bg-gray-50 rounded-lg border border-dashed">ยังไม่มีประวัติการแจ้งซ่อมในระบบ</div>`;
@@ -608,8 +608,13 @@
                     card.className = "bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden text-xs cursor-pointer";
                     card.setAttribute('onclick', `toggleCardDetail('${ticket.id}', '-user')`);
                     
-                    let beforeImgHtml = ticket.beforeImg === "HAS_IMAGE_PAST" ? `<div class="h-16 w-24 bg-gray-100 border text-[10px] text-gray-400 flex items-center justify-center p-1 text-center rounded">รูปภาพเก่าถูกเก็บถาวร</div>` : (ticket.beforeImg ? `<div onclick="openImageInLightbox('${ticket.beforeImg}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition"><img src="${ticket.beforeImg}" class="h-16 w-full object-cover"></div>` : '-');
-                    let afterImgHtml = ticket.afterImg === "HAS_IMAGE_PAST" ? `<div class="h-16 w-24 bg-gray-100 border text-[10px] text-gray-400 flex items-center justify-center p-1 text-center rounded">รูปภาพเก่าถูกเก็บถาวร</div>` : (ticket.afterImg ? `<div onclick="openImageInLightbox('${ticket.afterImg}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition"><img src="${ticket.afterImg}" class="h-16 w-full object-cover"></div>` : `<div class="h-16 max-w-[120px] bg-gray-100 rounded flex items-center justify-center text-gray-400 border border-dashed text-[10px]">รอช่างดำเนินการ</div>`);
+                    let beforeImgHtml = ticket.beforeImg === "HAS_IMAGE_PAST" 
+                        ? `<div onclick="openImageInLightbox('${archivedImgUrl}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition relative"><img src="${archivedImgUrl}" class="h-16 w-full object-cover grayscale opacity-70"><span class="absolute inset-0 flex items-center justify-center text-[9px] bg-black/40 text-white font-bold">เก็บถาวร</span></div>` 
+                        : (ticket.beforeImg ? `<div onclick="openImageInLightbox('${ticket.beforeImg}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition"><img src="${ticket.beforeImg}" class="h-16 w-full object-cover"></div>` : '-');
+                    
+                    let afterImgHtml = ticket.afterImg === "HAS_IMAGE_PAST" 
+                        ? `<div onclick="openImageInLightbox('${archivedImgUrl}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition relative"><img src="${archivedImgUrl}" class="h-16 w-full object-cover grayscale opacity-70"><span class="absolute inset-0 flex items-center justify-center text-[9px] bg-black/40 text-white font-bold">เก็บถาวร</span></div>` 
+                        : (ticket.afterImg ? `<div onclick="openImageInLightbox('${ticket.afterImg}')" class="block rounded border bg-white overflow-hidden max-w-[120px] active:scale-95 transition"><img src="${ticket.afterImg}" class="h-16 w-full object-cover"></div>` : `<div class="h-16 max-w-[120px] bg-gray-100 rounded flex items-center justify-center text-gray-400 border border-dashed text-[10px]">รอช่างดำเนินการ</div>`);
 
                     card.innerHTML = `
                         <div class="p-3 flex justify-between items-center gap-2">
@@ -658,8 +663,13 @@
                         mobileActionButton = `<div class="w-full bg-gray-100 text-gray-400 text-center text-xs py-1.5 rounded-lg font-medium"><i class="fa-solid fa-lock mr-1"></i>ปิดเคสงานซ่อมเรียบร้อยแล้ว</div>`;
                     }
 
-                    let beforeBtn = ticket.beforeImg === "HAS_IMAGE_PAST" ? `<span class="text-gray-400 italic">เก็บถาวรแล้ว</span>` : (ticket.beforeImg ? `<button type="button" onclick="openImageInLightbox('${ticket.beforeImg}')" class="inline-flex items-center text-indigo-600 font-semibold gap-0.5 bg-indigo-50 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-image"></i>แตะดูรูป</button>` : '-');
-                    let afterBtn = ticket.afterImg === "HAS_IMAGE_PAST" ? `<span class="text-gray-400 italic">เก็บถาวrแล้ว</span>` : (ticket.afterImg ? `<button type="button" onclick="openImageInLightbox('${ticket.afterImg}')" class="inline-flex items-center text-green-700 font-semibold gap-0.5 bg-green-50 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-image"></i>แตะดูรูป</button>` : '');
+                    let beforeBtn = ticket.beforeImg === "HAS_IMAGE_PAST" 
+                        ? `<button type="button" onclick="openImageInLightbox('${archivedImgUrl}')" class="inline-flex items-center text-gray-500 font-semibold gap-0.5 bg-gray-100 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-box-archive"></i>ดูรูปเก็บถาวร</button>` 
+                        : (ticket.beforeImg ? `<button type="button" onclick="openImageInLightbox('${ticket.beforeImg}')" class="inline-flex items-center text-indigo-600 font-semibold gap-0.5 bg-indigo-50 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-image"></i>แตะดูรูป</button>` : '-');
+                    
+                    let afterBtn = ticket.afterImg === "HAS_IMAGE_PAST" 
+                        ? `<button type="button" onclick="openImageInLightbox('${archivedImgUrl}')" class="inline-flex items-center text-gray-500 font-semibold gap-0.5 bg-gray-100 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-box-archive"></i>ดูรูปเก็บถาวร</button>` 
+                        : (ticket.afterImg ? `<button type="button" onclick="openImageInLightbox('${ticket.afterImg}')" class="inline-flex items-center text-green-700 font-semibold gap-0.5 bg-green-50 px-2 py-1 rounded border active:scale-95 transition cursor-pointer"><i class="fa-solid fa-image"></i>แตะดูรูป</button>` : '');
 
                     card.innerHTML = `
                         <div class="flex justify-between items-start">
